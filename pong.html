@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Neon Cyber Pong</title>
+    <!-- Three.js CDN -->
+    <script src="https://cloudflare.com"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #0b0914;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #menu {
+            position: absolute;
+            background-color: rgba(11, 9, 20, 0.95);
+            border: 4px solid #00f3ff;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.4);
+            z-index: 10;
+            border-radius: 12px;
+            max-width: 480px;
+            width: 90%;
+        }
+        #menu h1 {
+            font-size: 38px;
+            margin-bottom: 15px;
+            font-family: monospace;
+            letter-spacing: 6px;
+            color: #ff007f;
+            text-shadow: 0 0 15px rgba(255, 0, 127, 0.8);
+        }
+        #win-announcement {
+            font-size: 22px;
+            color: #39ff14;
+            margin-bottom: 15px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(57, 255, 20, 0.8);
+        }
+        .btn {
+            background-color: #ff007f;
+            color: #fff;
+            border: none;
+            padding: 10px 22px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 6px;
+            text-transform: uppercase;
+            border-radius: 6px;
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.5);
+            transition: 0.2s;
+        }
+        .btn:hover {
+            background-color: #00f3ff;
+            color: #0b0914;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.8);
+        }
+        .setting-btn {
+            background-color: #1a162b;
+            color: #aaa;
+            border: 2px solid #00f3ff;
+            padding: 5px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            margin: 3px;
+            text-transform: uppercase;
+            border-radius: 4px;
+            transition: 0.2s;
+        }
+        .setting-btn.active {
+            background-color: #00f3ff;
+            color: #0b0914;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.6);
+        }
+        .panel-section {
+            margin-top: 12px;
+            border-top: 1px dashed #00f3ff;
+            padding-top: 10px;
+        }
+        .panel-section h3 {
+            font-size: 12px;
+            margin-bottom: 6px;
+            letter-spacing: 2px;
+            color: #00f3ff;
+        }
+        #score-board {
+            font-size: 42px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            font-family: monospace;
+            display: flex;
+            gap: 40px;
+            z-index: 5;
+        }
+        #p1-score {
+            color: #ff007f;
+            text-shadow: 0 0 15px rgba(255, 0, 127, 0.6);
+        }
+        #p2-score {
+            color: #00f3ff;
+            text-shadow: 0 0 15px rgba(0, 243, 255, 0.6);
+        }
+        #score-divider {
+            color: #ffaa00;
+            text-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
+        }
+        #canvas-container {
+            width: 800px;
+            height: 450px;
+            border: 4px solid #ffaa00;
+            box-shadow: 0 0 35px rgba(255, 170, 0, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            background-color: #000;
+        }
+        #controls-hint {
+            margin-top: 15px;
+            font-size: 15px;
+            color: #8b83a3;
+            text-align: center;
+            line-height: 1.5;
+            height: 48px;
+        }
+        #controls-hint strong {
+            color: #ffaa00;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="menu">
+        <h1 id="menu-title">NEON PONG 3D</h1>
+        <div id="win-announcement" style="display: none;"></div>
+        
+        <div id="main-menu-buttons">
+            <button class="btn" onclick="startGame(1)">1 Player</button>
+            <button class="btn" onclick="startGame(2)">2 Players</button>
+        </div>
+
+        <div id="pause-buttons" style="display: none;">
+            <button class="btn" onclick="resumeGame()">Resume</button>
+            <button class="btn" onclick="backToMainMenu()">Main Menu</button>
+            
+            <!-- Winning Score Settings -->
+            <div class="panel-section">
+                <h3>SCORE LIMIT</h3>
+                <button id="win-3" class="setting-btn" onclick="setWinningScore(3)">3</button>
+                <button id="win-5" class="setting-btn" onclick="setWinningScore(5)">5</button>
+                <button id="win-7" class="setting-btn" onclick="setWinningScore(7)">7</button>
+                <button id="win-10" class="setting-btn" onclick="setWinningScore(10)">10</button>
+                <button id="win-15" class="setting-btn" onclick="setWinningScore(15)">15</button>
+            </div>
+
+            <!-- Paddle Sizes Settings -->
+            <div class="panel-section">
+                <h3>PADDLE SIZE</h3>
+                <button id="pad-small" class="setting-btn" onclick="setPaddleSize('small')">Small</button>
+                <button id="pad-medium" class="setting-btn" onclick="setPaddleSize('medium')">Medium</button>
+                <button id="pad-large" class="setting-btn" onclick="setPaddleSize('large')">Large</button>
+            </div>
+
+            <!-- AI Difficulty Settings -->
+            <div id="difficulty-panel" class="panel-section" style="display: none;">
+                <h3>AI DIFFICULTY</h3>
+                <button id="diff-easy" class="setting-btn" onclick="setDifficulty('easy')">Easy</button>
+                <button id="diff-medium" class="setting-btn" onclick="setDifficulty('medium')">Medium</button>
+                <button id="diff-hard" class="setting-btn" onclick="setDifficulty('hard')">Hard</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="score-board">
+        <span id="p1-score">0</span>
+        <span id="score-divider">:</span>
+        <span id="p2-score">0</span>
+    </div>
+    
+    <div id="canvas-container"></div>
+    
+    <div id="controls-hint">Select a game mode above to launch.</div>
+
+    <script>
+        const container = document.getElementById("canvas-container");
+        const p1ScoreEl = document.getElementById("p1-score");
+        const p2ScoreEl = document.getElementById("p2-score");
+        const menuEl = document.getElementById("menu");
+        const menuTitleEl = document.getElementById("menu-title");
+        const winAnnouncementEl = document.getElementById("win-announcement");
+        const controlsHintEl = document.getElementById("controls-hint");
+        const mainMenuButtons = document.getElementById("main-menu-buttons");
+        const pauseButtons = document.getElementById("pause-buttons");
+        const difficultyPanel = document.getElementById("difficulty-panel");
+
+        // Fixed World Limits
+        const FIELD_WIDTH = 32;
+        const FIELD_HEIGHT = 16;
+        const INITIAL_SPEED = 0.22;
+        const ACCELERATION_FACTOR = 1.12; 
+
+        // Mutable Game Rules
+        let winningScore = 5;
+        let gameMode = 1;
+        let isGameRunning = false;
+        let isPaused = false;
+
+        // Visual Colors
+        const p1Color = 0xff007f; 
+        const p2Color = 0x00f3ff; 
+        const ballColor = 0xffaa00;
+        const tableColor = 0x0c0b18;
+
+        // Scores
+        let p1Score = 0;
+        let p2Score = 0;
+
+        // Tracking Options
+        const difficultySpeeds = { easy: 0.12, medium: 0.20, hard: 0.28 };
+        let currentDifficulty = "medium";
+        let aiSpeed = difficultySpeeds[currentDifficulty];
+
+        const paddleSizes = { small: 2.2, medium: 3.5, large: 5.2 };
+        let currentSize = "medium";
+        let paddleLength = paddleSizes[currentSize];
+
+        // Core 3D objects
+        let scene, camera, renderer;
+        let p1Paddle, p2Paddle, ball, tableLine;
+        let ballDX = INITIAL_SPEED;
+        let ballDY = INITIAL_SPEED;
+
+        // Initialize 3D Arena via Three.js
+        function init3D() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0b0914, 0.015);
+
+            // Perspective Camera
+            camera = new THREE.PerspectiveCamera(45, 800 / 450, 1, 1000);
+            camera.position.set(0, -18, 16);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(800, 450);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setClearColor(0x0b0914, 1);
+            container.appendChild(renderer.domElement);
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.25);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+            dirLight.position.set(0, -10, 20);
+            scene.add(dirLight);
+
+            // Glowing Court Field
+            const tableGeo = new THREE.BoxGeometry(FIELD_WIDTH, FIELD_HEIGHT, 0.4);
+            const tableMat = new THREE.MeshPhongMaterial({ color: tableColor, shininess: 30 });
+            const table = new THREE.Mesh(tableGeo, tableMat);
+            table.position.set(0, 0, -0.2);
+            scene.add(table);
+
+            // Center Separation Line
+            const lineGeo = new THREE.BoxGeometry(0.2, FIELD_HEIGHT, 0.05);
+            const lineMat = new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.2 });
+            tableLine = new THREE.Mesh(lineGeo, lineMat);
+            tableLine.position.set(0, 0, 0);
+            scene.add(tableLine);
+
+            // Creating Player Paddles (Boxes)
+            p1Paddle = createPaddleMesh(p1Color);
+            p1Paddle.position.x = -FIELD_WIDTH / 2 + 1;
+            scene.add(p1Paddle);
+
+            p2Paddle = createPaddleMesh(p2Color);
+            p2Paddle.position.x = FIELD_WIDTH / 2 - 1;
+            scene.add(p2Paddle);
+
+            // Creating the Ball (Sphere)
+            const ballGeo = new THREE.SphereGeometry(0.45, 32, 32);
+            const ballMat = new THREE.MeshPhongMaterial({
+                color: ballColor,
+                emissive: ballColor,
+                emissiveIntensity: 0.8
+            });
+            ball = new THREE.Mesh(ballGeo, ballMat);
+            scene.add(ball);
+
+            // Event Listeners for Movement
+            container.addEventListener("mousemove", onMouseMove);
+            window.addEventListener("keydown", (e) => {
+                if (e.key === " " || e.key === "Escape") {
+                    e.preventDefault();
+                    if (isGameRunning) togglePause();
+                }
+            });
+        }
+
+        function createPaddleMesh(hexColor) {
+            const geo = new THREE.BoxGeometry(0.6, paddleLength, 1);
+            const mat = new THREE.MeshPhongMaterial({
+                color: hexColor,
+                emissive: hexColor,
+                emissiveIntensity: 0.6
+            });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        function onMouseMove(e) {
+            if (!isGameRunning || isPaused) return;
+
+            const rect = container.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            // Map canvas units directly into the 3D grid space
+            const targetY = -(mouseY / rect.height) * FIELD_HEIGHT + FIELD_HEIGHT / 2;
+
+            if (gameMode === 1) {
+                p1Paddle.position.y = targetY;
+            } else if (gameMode === 2) {
+                if (mouseX < rect.width / 2) {
+                    p1Paddle.position.y = targetY;
+                } else {
+                    p2Paddle.position.y = targetY;
+                }
+            }
+        }
+
+        function resetGame() {
+            p1Score = 0;
+            p2Score = 0;
+            p1ScoreEl.textContent = "0";
+            p2ScoreEl.textContent = "0";
+            p1Paddle.position.y = 0;
+            p2Paddle.position.y = 0;
+            resetBall(true);
+        }
+
+        function startGame(mode) {
+            gameMode = mode;
+            resetGame();
+            
+            menuEl.style.display = "none";
+            mainMenuButtons.style.display = "block";
+            pauseButtons.style.display = "none";
+            winAnnouncementEl.style.display = "none";
+            
+            isGameRunning = true;
+            isPaused = false;
+
+            if (gameMode === 1) {
+                controlsHintEl.innerHTML = "Track with your <strong>Mouse</strong> to move your paddle. <br>Press <kbd>Space</kbd> or <kbd>Esc</kbd> to Pause or change 3D options.";
+                container.style.cursor = "none";
+            } else {
+                controlsHintEl.innerHTML = "<strong>P1:</strong> Mouse (Left half) | <strong>P2:</strong> Mouse (Right half)<br>Press <kbd>Space</kbd> or <kbd>Esc</kbd> to Pause.";
+                container.style.cursor = "none";
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function togglePause() {
+            if (!isGameRunning) return;
+            
+            isPaused = !isPaused;
+            if (isPaused) {
+                menuTitleEl.textContent = "PAUSED";
+                mainMenuButtons.style.display = "none";
+                pauseButtons.style.display = "block";
+                container.style.cursor = "default";
+                
+                updatePauseButtons();
+                difficultyPanel.style.display = gameMode === 1 ? "block" : "none";
+                menuEl.style.display = "block";
+            } else {
+                resumeGame();
+            }
+        }
+
+        function setWinningScore(limit) {
+            winningScore = limit;
+            updatePauseButtons();
+            
+            if (p1Score >= winningScore) {
+                triggerGameOver("Player 1");
+            } else if (p2Score >= winningScore) {
+                triggerGameOver(gameMode === 1 ? "Computer AI" : "Player 2");
+            }
+        }
+
+        function setPaddleSize(sizeKey) {
+            currentSize = sizeKey;
+            paddleLength = paddleSizes[sizeKey];
+            updatePauseButtons();
+
+            // Rescale meshes
+            p1Paddle.scale.set(1, paddleLength / paddleSizes["medium"], 1);
+            p2Paddle.scale.set(1, paddleLength / paddleSizes["medium"], 1);
+        }
+
+        function setDifficulty(level) {
+            currentDifficulty = level;
+            aiSpeed = difficultySpeeds[level];
+            updatePauseButtons();
+        }
+
+        function updatePauseButtons() {
+            const scoreValues =;
+            scoreValues.forEach(val => {
+                document.getElementById(`win-${val}`).className = "setting-btn" + (winningScore === val ? " active" : "");
+            });
+
+            const sizeValues = ["small", "medium", "large"];
+            sizeValues.forEach(val => {
+                document.getElementById(`pad-${val}`).className = "setting-btn" + (currentSize === val ? " active" : "");
+            });
+
+            document.getElementById("diff-easy").className = "setting-btn" + (currentDifficulty === "easy" ? " active" : "");
+            document.getElementById("diff-medium").className = "setting-btn" + (currentDifficulty === "medium" ? " active" : "");
+            document.getElementById("diff-hard").className = "setting-btn" + (currentDifficulty === "hard" ? " active" : "");
+        }
+
+        function resumeGame() {
+            isPaused = false;
+            menuEl.style.display = "none";
+            container.style.cursor = "none";
+            requestAnimationFrame(gameLoop);
+        }
+
+        function backToMainMenu() {
+            isGameRunning = false;
+            isPaused = false;
+            
+            menuTitleEl.textContent = "NEON PONG 3D";
+            mainMenuButtons.style.display = "block";
+            pauseButtons.style.display = "none";
+            winAnnouncementEl.style.display = "none";
+            menuEl.style.display = "block";
+            container.style.cursor = "default";
+            
+            controlsHintEl.textContent = "Select a game mode above to launch.";
+        }
+
+        function triggerGameOver(winnerName) {
+            isGameRunning = false;
+            
+            menuTitleEl.textContent = "GAME OVER";
+            winAnnouncementEl.textContent = `${winnerName} Wins!`;
+            winAnnouncementEl.style.display = "block";
+            
+            mainMenuButtons.style.display = "block";
+            pauseButtons.style.display = "none";
+            menuEl.style.display = "block";
+            container.style.cursor = "default";
+            
+            controlsHintEl.textContent = "Select a mode below to launch another round.";
+        }
+
+        function resetBall(fullReset = false) {
+            ball.position.set(0, 0, 0.4);
+            if (fullReset) {
+                ballDX = INITIAL_SPEED * (Math.random() > 0.5 ? 1 : -1);
+                ballDY = INITIAL_SPEED * (Math.random() > 0.5 ? 1 : -1);
+            } else {
+                ballDX = ballDX > 0 ? -INITIAL_SPEED : INITIAL_SPEED;
+                ballDY = (Math.random() * 2 - 1) * INITIAL_SPEED;
+            }
+        }
+
+        function update() {
+            if (!isGameRunning || isPaused) return;
+
+            // Player 1 Position Constraints
+            const halfPaddle = paddleLength / 2;
+            p1Paddle.position.y = Math.max(-FIELD_HEIGHT / 2 + halfPaddle, Math.min(FIELD_HEIGHT / 2 - halfPaddle, p1Paddle.position.y));
+
+            // Player 2 Movement (AI / Player Input)
+            if (gameMode === 1) {
+                const aiCenter = p2Paddle.position.y;
+                if (aiCenter < ball.position.y - 0.4) {
+                    p2Paddle.position.y += aiSpeed;
+                } else if (aiCenter > ball.position.y + 0.4) {
+                    p2Paddle.position.y -= aiSpeed;
+                }
+            }
+            p2Paddle.position.y = Math.max(-FIELD_HEIGHT / 2 + halfPaddle, Math.min(FIELD_HEIGHT / 2 - halfPaddle, p2Paddle.position.y));
+
+            // Ball Physics engine
+            ball.position.x += ballDX;
+            ball.position.y += ballDY;
+
+            // Ceiling and Floor Collision
+            if (ball.position.y <= -FIELD_HEIGHT / 2 + 0.4 || ball.position.y >= FIELD_HEIGHT / 2 - 0.4) {
+                ballDY = -ballDY;
+            }
+
+            // Paddle 3D Collision Detection
+            const p1Right = p1Paddle.position.x + 0.3;
+            const p2Left = p2Paddle.position.x - 0.3;
+
+            // Player 1 Paddle Collision
+            if (ball.position.x <= p1Right && ball.position.x >= p1Paddle.position.x - 0.3 &&
+                ball.position.y + 0.4 >= p1Paddle.position.y - halfPaddle && 
+                ball.position.y - 0.4 <= p1Paddle.position.y + halfPaddle && ballDX < 0) {
+                
+                ballDX = -ballDX * ACCELERATION_FACTOR;
+                ballDY *= ACCELERATION_FACTOR;
+            }
+
+            // Player 2 Paddle Collision
+            if (ball.position.x >= p2Left && ball.position.x <= p2Paddle.position.x + 0.3 &&
+                ball.position.y + 0.4 >= p2Paddle.position.y - halfPaddle && 
+                ball.position.y - 0.4 <= p2Paddle.position.y + halfPaddle && ballDX > 0) {
+                
+                ballDX = -ballDX * ACCELERATION_FACTOR;
+                ballDY *= ACCELERATION_FACTOR;
+            }
+
+            // Points Management
+            if (ball.position.x < -FIELD_WIDTH / 2) {
+                p2Score++;
+                p2ScoreEl.textContent = p2Score;
+                if (p2Score >= winningScore) {
+                    triggerGameOver(gameMode === 1 ? "Computer AI" : "Player 2");
+                } else {
+                    resetBall();
+                }
+            } else if (ball.position.x > FIELD_WIDTH / 2) {
+                p1Score++;
+                p1ScoreEl.textContent = p1Score;
+                if (p1Score >= winningScore) {
+                    triggerGameOver("Player 1");
+                } else {
+                    resetBall();
+                }
+            }
+
+            // High-Performance Camera Tracking
+            camera.position.x = ball.position.x * 0.12;
+            camera.lookAt(ball.position.x * 0.08, 0, 0);
+        }
+
+        function gameLoop() {
+            if (!isGameRunning || isPaused) return;
+            update();
+            renderer.render(scene, camera);
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize scene on document load
+        window.onload = init3D;
+    </script>
+</body>
+</html>
